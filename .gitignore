@@ -219,3 +219,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 chats'names
+mlflow.db
+mlruns
+.env
+__pycache__
+
+mlruns/

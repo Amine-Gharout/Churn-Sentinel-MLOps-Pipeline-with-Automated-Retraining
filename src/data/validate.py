@@ -60,7 +60,3 @@ class TelcoSchema(pa.DataFrameModel):
 
     class Config:
         strict = True
-
-
-df = pd.read_csv('data/raw/telco_churn.csv')
-TelcoSchema.validate(df)

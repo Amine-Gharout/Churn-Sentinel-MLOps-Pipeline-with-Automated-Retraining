@@ -54,7 +54,7 @@ RANDOM_STATE = 42
 # ---------------------------------------------------------------------------
 # Column groups (explicit, ordered, deterministic)
 # ---------------------------------------------------------------------------
-NUM_COLS = ["SeniorCitizen", "tenure", "MonthlyCharges", "TotalCharges"]
+NUM_COLS = [ "tenure", "MonthlyCharges", "TotalCharges"]
 
 BINARY_CAT_COLS = [
     "gender",
@@ -170,6 +170,7 @@ def prepare_data(
     preprocessor = build_preprocessor()
 
     # Fit on train only, then transform val / test
+
     X_train = preprocessor.fit_transform(X_train)
     X_val = preprocessor.transform(X_val)
     X_test = preprocessor.transform(X_test)
