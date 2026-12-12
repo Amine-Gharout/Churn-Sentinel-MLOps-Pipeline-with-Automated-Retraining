@@ -130,7 +130,7 @@ Une validation de schéma en amont est **critique** : si le CSV change de format
 #### Semaine 3 — Enregistrement du Modèle et Alias `@champion`
 
 **Tâches :**
-1.  **Sélectionner le meilleur modèle** (F1 le plus élevé).
+1.  **Sélectionner le meilleur modèle** (pr auc le plus élevé).
 2.  **Enregistrer le modèle dans le Registre avec l'alias `@champion`** : utiliser `mlflow.register_model` puis `client.set_registered_model_alias`.
 3.  **Écrire les tests unitaires** : vérifier que le modèle se charge depuis l'alias `@champion`.
 
