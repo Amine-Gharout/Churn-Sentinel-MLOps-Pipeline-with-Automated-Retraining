@@ -378,7 +378,6 @@ def main(n_trials: int = 40) -> None:
     print(f"Model            : xgboost")
     print(f"CV PR-AUC (dev)  : {study.best_value:.4f}")
     print(f"Test PR-AUC      : {test_metrics['test_pr_auc']:.4f}")
-    print(f"Test ROC-AUC     : {test_metrics['test_roc_auc']:.4f}")
     print(f"Test F1 @ thr={threshold:.3f}: {test_metrics['test_f1_at_threshold']:.4f}")
     print(f"Model URI        : models:/{REGISTERED_MODEL_NAME}@champion")
 

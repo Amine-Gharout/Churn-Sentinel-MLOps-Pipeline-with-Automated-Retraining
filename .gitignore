@@ -225,3 +225,4 @@ mlruns
 __pycache__
 
 mlruns/
+notebooks

@@ -141,11 +141,10 @@ Une validation de schéma en amont est **critique** : si le CSV change de format
 #### Semaine 4 — API FastAPI Locale avec Sécurité
 
 **Tâches :**
-1.  **Créer `src/api/security.py`** : implémenter `verify_api_key` (lit `X-API-Key` depuis les variables d'environnement) et un rate limiter (`slowapi`, 100/minute).
-2.  **Créer `src/api/main.py`** : endpoint `/predict` qui charge le modèle via `models:/churn_classifier@champion`, charge le préprocesseur (`joblib`), applique la transformation, et renvoie la probabilité de churn.
-3.  **Tester avec `curl`** : avec et sans clé API.
+1.  **Créer `src/api/main.py`** : endpoint `/predict` qui charge le modèle via `models:/churn_classifier@champion`, charge le préprocesseur (`joblib`), applique la transformation, et renvoie la probabilité de churn.
+2.  **Tester avec `curl`** 
 
-**Critère de « fini » :** L'API répond avec une prédiction. Sans clé API, elle renvoie 403.
+**Critère de « fini » :** L'API répond avec une prédiction. 
 
 ---
 
