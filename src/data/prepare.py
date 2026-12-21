@@ -58,6 +58,7 @@ NUM_COLS = [ "tenure", "MonthlyCharges", "TotalCharges"]
 
 BINARY_CAT_COLS = [
     "gender",
+    "SeniorCitizen",
     "Partner",
     "Dependents",
     "PhoneService",

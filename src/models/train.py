@@ -113,6 +113,7 @@ REGISTERED_MODEL_NAME = "churn_classifier"
 RANDOM_STATE          = 42
 VAL_SIZE              = 0.15
 TEST_SIZE             = 0.15
+THRESHOLD=0
 # (train gets the remaining 0.70)
 
 
@@ -297,7 +298,8 @@ def main(n_trials: int = 40) -> None:
             "decision_threshold":   threshold,
         }
         mlflow.log_metrics(test_metrics)
-
+        global THRESHOLD
+        THRESHOLD= threshold
         # ─── Figures (logged as ARTIFACTS) ─────────────────────────────
         # Confusion matrix: FP vs FN trade-off at the chosen threshold.
         fig, ax = plt.subplots()
@@ -343,10 +345,13 @@ def main(n_trials: int = 40) -> None:
         # ─── Log the Pipeline (NOT the bare model) as the artifact ─────
         # input_example lets MLflow infer the schema, adding automatic
         # request validation at serving time.
+        # metadata stores the decision threshold INSIDE the artifact, so the
+        # API can read it from the loaded model: model.metadata.metadata.
         mlflow.sklearn.log_model(
             final_pipeline,
             artifact_path="model",
             input_example=X_test_raw.head(5),
+            metadata={"decision_threshold": threshold},
         )
 
         # ─── Register the artifact in the Model Registry ───────────────
@@ -354,6 +359,7 @@ def main(n_trials: int = 40) -> None:
         mv = mlflow.register_model(
             model_uri=f"runs:/{parent_run.info.run_id}/model",
             name=REGISTERED_MODEL_NAME,
+            tags={'decision_threshold':threshold}
         )
         logger.info("Registered %s v%s", REGISTERED_MODEL_NAME, mv.version)
 
