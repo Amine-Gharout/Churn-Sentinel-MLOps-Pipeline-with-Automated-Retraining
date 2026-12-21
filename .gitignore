@@ -226,3 +226,4 @@ __pycache__
 
 mlruns/
 notebooks
+*ipynb
