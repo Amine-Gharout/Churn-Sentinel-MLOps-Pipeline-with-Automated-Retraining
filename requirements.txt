@@ -9,6 +9,7 @@ joblib==1.4.2
 
 # --- MLOps ---
 mlflow==2.17.2            # contraintes : pydantic<3, fastapi<1, slowapi>=0.1.9,<1
+cloudpickle==3.1.2        # épinglé : version de sérialisation du modèle (host == image API)
 dvc==3.55.0
 pandera==0.20.4           # testé avec pandas 2.2.3 + Python 3.11
 evidently==0.6.7           # shim de compatibilité pydantic v1/v2

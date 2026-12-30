@@ -96,7 +96,7 @@ from sklearn.model_selection import StratifiedKFold,cross_val_predict,cross_val_
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
 from src.data.prepare import load_and_clean
-
+import os
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -107,8 +107,10 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT      = Path(__file__).resolve().parents[2]
 PREPROCESSOR_PATH = PROJECT_ROOT / "models" / "preprocessor.joblib"
 PROCESSED_DIR     = PROJECT_ROOT / "data" / "processed"
-MLFLOW_URI        = f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}"
-
+MLFLOW_URI = os.getenv(
+    "MLFLOW_TRACKING_URI",
+    f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}",
+)
 REGISTERED_MODEL_NAME = "churn_classifier"
 RANDOM_STATE          = 42
 VAL_SIZE              = 0.15
@@ -375,6 +377,7 @@ def main(n_trials: int = 40) -> None:
     # Save RAW so the gate can feed the full Pipeline — exactly like the
     # API would. Saving TRANSFORMED would break end-to-end testing.
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    X_train_raw.to_parquet(PROCESSED_DIR / "X_train_raw.parquet")
     X_test_raw.to_parquet(PROCESSED_DIR / "X_test_raw.parquet")
     y_test.to_frame(name="Churn").to_parquet(PROCESSED_DIR / "y_test.parquet")
     logger.info("Saved raw test set to %s", PROCESSED_DIR)

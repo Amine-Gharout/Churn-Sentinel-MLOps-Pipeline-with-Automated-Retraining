@@ -1,45 +1,49 @@
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
-import mlflow
-import pandas as pd
+import os
 from contextlib import asynccontextmanager
-import sys
 from pathlib import Path
 from typing import Literal
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import mlflow
+import pandas as pd
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
 
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_MLFLOW_URI = f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}"
 
 
 @asynccontextmanager
-async def lifespan(app:FastAPI):
-    PROJECT_ROOT = Path(__file__).resolve().parents[2]
-    MLFLOW_URI = f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}"
-    mlflow.set_tracking_uri(MLFLOW_URI)
+async def lifespan(app: FastAPI):
+    # In Docker: env var = http://mlflow:5000
+    # On laptop: no env var -> local SQLite (week 4 still works)
+    tracking_uri = os.getenv("MLFLOW_TRACKING_URI", DEFAULT_MLFLOW_URI)
+    mlflow.set_tracking_uri(tracking_uri)
+
     pyfunc_model = mlflow.pyfunc.load_model("models:/churn_classifier@champion")
     threshold = pyfunc_model.metadata.metadata["decision_threshold"]
-    app.state.model = pyfunc_model.get_raw_model()  
+
+    app.state.model = pyfunc_model.get_raw_model()
     app.state.threshold = threshold
     yield
 
 
-app= FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan)
 
 
-# No defaults: every field is required, so a missing field -> FastAPI 422.
 class ChurnRequest(BaseModel):
     # numeric (NUM_COLS)
-    tenure: int = Field(ge=0, le=72)     # months: 0..72 in the dataset
-    MonthlyCharges: float = Field(gt=0)  # > 0
-    TotalCharges: float = Field(ge=0)    # >= 0: tenure=0 rows are imputed to 0.0
+    tenure: int = Field(ge=0, le=72)
+    MonthlyCharges: float = Field(gt=0)
+    TotalCharges: float = Field(ge=0)
 
     # binary categoricals (BINARY_CAT_COLS)
     gender: Literal["Female", "Male"]
-    SeniorCitizen: Literal[0, 1]
     Partner: Literal["No", "Yes"]
     Dependents: Literal["No", "Yes"]
     PhoneService: Literal["No", "Yes"]
     PaperlessBilling: Literal["No", "Yes"]
+    SeniorCitizen: Literal[0, 1]
 
     # multi-class categoricals (MULTI_CAT_COLS)
     MultipleLines: Literal["No", "No phone service", "Yes"]
@@ -52,9 +56,12 @@ class ChurnRequest(BaseModel):
     StreamingMovies: Literal["No", "No internet service", "Yes"]
     Contract: Literal["Month-to-month", "One year", "Two year"]
     PaymentMethod: Literal[
-        "Bank transfer (automatic)", "Credit card (automatic)",
-        "Electronic check", "Mailed check",
+        "Bank transfer (automatic)",
+        "Credit card (automatic)",
+        "Electronic check",
+        "Mailed check",
     ]
+
 
 class ChurnResponse(BaseModel):
     churn_probability: float
@@ -62,20 +69,19 @@ class ChurnResponse(BaseModel):
     threshold: float
 
 
-
-@app.get('/health')
+@app.get("/health")
 def health():
-    return {'state': 'ok'}
-    
-@app.post('/predict', response_model=ChurnResponse)
+    return {"status": "ok"}
+
+
+@app.post("/predict", response_model=ChurnResponse)
 def predict(req: ChurnRequest):
-    threshold= app.state.threshold
-    # model_dump: instace to dict
-    df= pd.DataFrame([req.model_dump()])
-    churn_probability= app.state.model.predict_proba(df)[:,1][0]
-    pred= (churn_probability >= threshold).astype(int)
-    prediction= 'Yes' if pred  else 'No'
-    
-    return ChurnResponse(churn_probability=churn_probability, prediction=prediction, threshold=threshold)
-
-
+    df = pd.DataFrame([req.model_dump()])
+    churn_probability = float(app.state.model.predict_proba(df)[:, 1][0])
+    pred = churn_probability >= app.state.threshold
+    prediction = "Yes" if pred else "No"
+    return ChurnResponse(
+        churn_probability=churn_probability,
+        prediction=prediction,
+        threshold=float(app.state.threshold),
+    )

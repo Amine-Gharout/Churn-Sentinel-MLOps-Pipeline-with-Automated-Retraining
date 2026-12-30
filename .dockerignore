@@ -1,0 +1,34 @@
+# virtual environment
+env/
+.venv/
+
+# python junk
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# git, CI, secrets
+.git
+.github
+.env
+.claude/
+
+# local MLflow data (Docker uses its own volume)
+mlflow.db
+mlruns/
+
+# not needed to run the API
+data/
+notebooks/
+reports/
+docs/
+tests/
+*.md
+notes.txt
+
+# Pipeline bundles the preprocessor; API loads from MLflow
+models/
+
+# only needed for the mlflow image's own build context
+mlflow/
