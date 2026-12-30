@@ -57,7 +57,7 @@ Une validation de schéma en amont est **critique** : si le CSV change de format
 | **DVC** | Versioning des données | Permet de répondre à "quel dataset a entraîné quel modèle ?" via un hash MD5. Essentiel pour la reproductibilité. |
 | **FastAPI** | API de serving (`/predict`) | Léger, rapide, avec validation Pydantic intégrée. **Sérialiser le préprocesseur** (joblib) et le charger dans l'API. |
 | **Docker + Compose** | Conteneurisation | Isole l'API et ses dépendances. Indispensable pour un déploiement reproductible. |
-| **Evidently AI** | Détection de dérive | Génère des rapports HTML. **Configurer explicitement les seuils** : `PSI=0.2` pour les numériques, `chi2=0.3` pour les catégorielles. |
+| **Evidently AI** | Détection de dérive | Génère des rapports HTML. **Configurer explicitement les seuils** : `PSI=0.2` pour les numériques, `psi=0.3` pour les catégorielles. |
 | **Pandera** | Validation des données | **Shift-left** : bloque le pipeline si le schéma des données est corrompu. |
 | **GitHub Actions** | CI/CD et Ré-entraînement | Workflow à **trois déclencheurs** (`schedule`, `workflow_dispatch`, `repository_dispatch`). **`concurrency: group: retrain-${{ github.repository }}`** avec **`cancel-in-progress: false`**. |
 | **Pytest** | Tests | Tests unitaires, tests d'intégration, **test de skew** (comparer les features d'entraînement et de serving). |
@@ -84,7 +84,7 @@ Une validation de schéma en amont est **critique** : si le CSV change de format
 
 ### Objectif 4 — Monitoring et Détection de Dérive
 - **Quoi :** Surveiller la qualité du modèle et détecter les changements de distribution.
-- **Comment :** Evidently AI avec des seuils **explicitement configurés** (`PSI=0.2` numérique, `chi2=0.3` catégorielle). Générer un rapport HTML.
+- **Comment :** Evidently AI avec des seuils **explicitement configurés** (`PSI=0.2` numérique, `psi=0.3` catégorielle). Générer un rapport HTML.
 - **Critère de Réussite :** Un rapport Evidently montre une dérive sur un jeu de simulation. Les seuils sont documentés.
 
 ### Objectif 5 — Ré-entraînement Contrôlé et Gate Champion/Challenger
@@ -165,9 +165,19 @@ Une validation de schéma en amont est **critique** : si le CSV change de format
 #### Semaine 6 — Monitoring avec Evidently AI
 
 **Tâches :**
-1.  **Créer `src/monitoring/drift_report.py`** : utiliser `DataDriftPreset` avec `cat_method="psi"`, `cat_threshold="0.3"`, `num_method="psi"`, `num_threshold="0.2"`.
+1.  **Créer `src/monitoring/drift_report.py`** : utiliser `DataDriftPreset` avec `cat_stattest="psi"`, `cat_stattest_threshold=0.3`, `num_stattest="psi"`, `num_stattest_threshold=0.2`.
 2.  **Créer un jeu de « production » simulé** : filtrer les contrats `Two year` pour créer un changement de distribution.
 3.  **Générer le rapport HTML** et vérifier qu'une dérive est détectée.
+
+**Notes :**
+- Jeu de référence = `data/processed/X_train_raw.parquet` (4930 lignes, schéma identique à `X_test_raw.parquet`).
+- Production simulée = filtre `Contract == "Two year"` sur `X_test_raw.parquet` (~256 lignes) — bon cas de dérive extrême pour le smoke test. Si 256 lignes sont trop peu pour un PSI stable sur les features numériques, échantillonner un mix (ex. 70 % `Two year` + 30 % autres stratifié). Décider dans la docstring de `drift_report.py` et documenter.
+- `DataDriftPreset.drift_share` vaut 0.5 par défaut — le dataset est déclaré en dérive si ≥ 50 % des colonnes dérivent. Si c'est trop grossier pour la dérive simulée, surcharger `drift_share`.
+
+**Corrections appliquées (evidently 0.6.7) :**
+- `cat_method` / `cat_threshold` / `num_method` / `num_threshold` ne sont pas des kwargs valides (`TypeError`) → utiliser `cat_stattest`, `cat_stattest_threshold`, `num_stattest`, `num_stattest_threshold`.
+- Importer depuis `evidently.metric_preset` (`from evidently.metric_preset import DataDriftPreset`) ; `evidently.presets` n'existe pas en 0.6.7 (`ModuleNotFoundError`).
+- `chi2=0.3` remplacé par `psi=0.3` : le seuil d'un test chi² est une p-value, 0.3 = 30 % de faux positifs. Un seul standard : PSI (0.2 numérique, 0.3 catégoriel).
 
 **Critère de « fini » :** Rapport Evidently généré. Seuils documentés.
 

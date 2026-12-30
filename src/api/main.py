@@ -1,3 +1,4 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -6,11 +7,15 @@ from typing import Literal
 import mlflow
 import pandas as pd
 from fastapi import FastAPI
+from mlflow.tracking import MlflowClient
 from pydantic import BaseModel, Field
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MLFLOW_URI = f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}"
+
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
 
 
 @asynccontextmanager
@@ -21,6 +26,8 @@ async def lifespan(app: FastAPI):
     mlflow.set_tracking_uri(tracking_uri)
 
     pyfunc_model = mlflow.pyfunc.load_model("models:/churn_classifier@champion")
+    version = MlflowClient().get_model_version_by_alias("churn_classifier", "champion").version
+    logger.info("Loaded churn_classifier v%s (alias @champion)", version)
     threshold = pyfunc_model.metadata.metadata["decision_threshold"]
 
     app.state.model = pyfunc_model.get_raw_model()

@@ -27,3 +27,9 @@ Le projet sépare deux boucles :
 - **Boucle Externe (Outer Loop)** : serving, monitoring, ré-entraînement, gate de promotion, rollback.
 
 **Le pont entre les deux est le Registre MLflow**, qui stocke le modèle et ses métadonnées (hash DVC, commit Git, hyperparamètres) — rendant le rollback possible en un seul appel API.
+
+---
+
+## 🔁 Comportement de versionnement du registre
+
+Chaque exécution de `train.py` enregistre une nouvelle version de `churn_classifier`. Avec Optuna déterministe (même seed, mêmes trials), les métriques sont identiques et `@champion` est déplacé vers la nouvelle version malgré tout. Le code des semaines 6+ et du gate s'appuie sur `@champion` (l'alias), jamais sur le numéro de version. Les ré-exécutions sont donc attendues et sans effet de bord ; les versions précédentes restent dans le registre.

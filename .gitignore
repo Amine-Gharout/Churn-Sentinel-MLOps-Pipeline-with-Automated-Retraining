@@ -229,3 +229,6 @@ notebooks
 *ipynb
 notebooks
 .claude/
+
+# monitoring reports (HTML générés, non commités)
+reports/*.html
